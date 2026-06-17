@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Box Database - Granado Espada Mobile Wiki</title>
+    <style>
+        /* ธีมสีสไตล์ Granado Espada (น้ำเงินเข้ม, ทอง, ขาว) */
+        :root {
+            --bg-color: #f4f6f9;
+            --text-color: #333;
+            --sidebar-bg: #1a2530;
+            --sidebar-text: #e0e0e0;
+            --primary-color: #c5a86a; /* สีทอง */
+            --link-color: #2b6dad;
+            --border-color: #ddd;
+            --card-bg: #fff;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+        }
+
+        /* เมนูนำทางด้านซ้ายแบบ gbf.wiki */
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            height: 100vh;
+            padding: 20px 0 50px 0;
+            position: fixed;
+            overflow-y: auto; 
+            box-sizing: border-box;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background-color: var(--primary-color);
+            border-radius: 3px;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            padding: 0 15px;
+        }
+
+        .sidebar ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar-category {
+            padding: 15px 20px 5px 20px;
+            font-size: 0.8rem;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 5px;
+        }
+
+        .sidebar li a {
+            display: block;
+            padding: 8px 20px;
+            color: var(--sidebar-text);
+            text-decoration: none;
+            border-left: 4px solid transparent;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .sidebar li a:hover, .sidebar li a.active {
+            background-color: #2c3e50;
+            border-left-color: var(--primary-color);
+            color: #fff;
+        }
+
+        /* ไฮไลต์บอกว่าอยู่หน้านี้ */
+        .sidebar li a.active {
+            font-weight: bold;
+            background-color: #1c2d3d;
+        }
+
+        /* พื้นที่เนื้อหาหลัก */
+        .main-content {
+            margin-left: 260px;
+            padding: 30px;
+            width: calc(100% - 260px);
+            box-sizing: border-box;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+            color: #1a2530;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 2rem;
+        }
+
+        .page-description {
+            color: #666;
+            margin-top: 5px;
+            font-size: 0.95rem;
+        }
+
+        /* กล่องระบบค้นหา (Search Section) */
+        .search-container {
+            position: relative;
+            background: var(--card-bg);
+            padding: 25px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .search-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #1a2530;
+        }
+
+        .search-box-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            font-size: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(197, 168, 106, 0.15);
+        }
+
+        /* Dropdown ผลลัพธ์การค้นหา Autocomplete */
+        .autocomplete-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: none; /* ซ่อนเป็นค่าเริ่มต้น */
+        }
+
+        .dropdown-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-item:hover {
+            background-color: #f4f6f9;
+            color: var(--link-color);
+            font-weight: bold;
+        }
+
+        .no-result {
+            padding: 10px 15px;
+            color: #999;
+            font-style: italic;
+        }
+
+        /* ส่วนแสดงสถานะเริ่มต้นเมื่อยังไม่ได้ค้นหา */
+        .placeholder-box {
+            text-align: center;
+            padding: 40px;
+            background: #fff;
+            border: 1px dashed var(--border-color);
+            color: #888;
+            border-radius: 6px;
+        }
+
+        /* ส่วนแสดงผลข้อมูล Random Box (Result Card) */
+        .result-container {
+            display: none; /* ซ่อนไว้ก่อนจนกว่าจะเลือกกล่อง */
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            animation: fadeIn 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-header {
+            background-color: var(--sidebar-bg);
+            color: #fff;
+            padding: 15px 20px;
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .result-header h2 {
+            margin: 0;
+            font-size: 1.4rem;
+            color: var(--primary-color);
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .info-table th, .info-table td {
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.95rem;
+        }
+
+        .info-table th {
+            background-color: #fafafa;
+            color: #555;
+            font-weight: bold;
+            text-align: left;
+        }
+
+        /* ตกแต่งคอลัมน์เรตดรอปเป็นพิเศษ */
+        .rate-column {
+            text-align: right !important;
+            color: #e74c3c;
+            font-weight: bold;
+            width: 25%;
+        }
+
+        .info-table tr:hover td {
+            background-color: #fcfcfc;
+        }
+
+        .info-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .item-name-cell {
+            color: var(--link-color);
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Granado Espada M<br>Unofficial Wiki</h2>
+        <ul>
+            <li class="sidebar-category">Main Menu</li>
+            <li><a href="#">🏠 Home (หน้าแรก)</a></li>
+            <li><a href="#">📖 Beginner's Guide</a></li>
+            <li><a href="#">⚔️ Tier List</a></li>
+
+            <li class="sidebar-category">Database</li>
+            <li><a href="#">🛡️ Characters (ตัวละคร)</a></li>
+            <li><a href="#">🐾 Pets (สัตว์เลี้ยง)</a></li>
+            <li><a href="#">🎒 Item (ไอเทม)</a></li>
+            <li><a href="#">🗺️ Map (แผนที่)</a></li>
+            <li><a href="#">👹 Monster (มอนสเตอร์)</a></li>
+            <li><a href="#" class="active">🎁 Random Box (กล่องสุ่ม)</a></li> <li><a href="#">📚 Collection (สมุดสะสม)</a></li>
+            <li><a href="#">🏆 Achievements (ความสำเร็จ)</a></li>
+
+            <li class="sidebar-category">Game Systems</li>
+            <li><a href="#">🔨 Enhance (ตีบวกอุปกรณ์)</a></li>
+            <li><a href="#">✨ Enchant (สุ่มออปชัน)</a></li>
+            <li><a href="#">⚒️ Manufacture (คราฟต์ไอเทม)</a></li>
+            <li><a href="#">⭐ Promotion (เลื่อนขั้นฮีโร่)</a></li>
+            <li><a href="#">🎫 Scout (สุ่มกาชา)</a></li>
+            <li><a href="#">🤝 Recruit (รับสมัครฟรี)</a></li>
+
+            <li class="sidebar-category">Game Modes</li>
+            <li><a href="#">🧭 Exploration (การสำรวจ)</a></li>
+            <li><a href="#">📜 Mission (ภารกิจ)</a></li>
+            <li><a href="#">🏰 Dungeon (ดันเจี้ยน)</a></li>
+            <li><a href="#">⚔️ Arena (ลานประลอง)</a></li>
+            <li><a href="#">🚩 Faction War (สงครามฝ่าย)</a></li>
+            <li><a href="#">🌍 Mass Dominion (ยึดครอง)</a></li>
+            <li><a href="#">☠️ Baron (ระบบอาชญากร)</a></li>
+
+            <li class="sidebar-category">Economy & Social</li>
+            <li><a href="#">⚖️ Market (ตลาดประมูล)</a></li>
+            <li><a href="#">🔄 Trade (แลกเปลี่ยน)</a></li>
+            <li><a href="#">🛡️ Faction (ฝ่าย/แคลน)</a></li>
+            <li><a href="#">📊 Rank (จัดอันดับ)</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="page-header">
+            <h1>Random Box Rates</h1>
+            <p class="page-description">ตรวจสอบอัตราการดรอป (Drop Rate) และรายการไอเทมทั้งหมดที่สามารถเปิดได้จากกล่องสุ่มแต่ละชนิด</p>
+        </div>
+
+        <div class="search-container">
+            <label class="search-label" for="boxSearch">ค้นหาชื่อกล่องสุ่ม (Random Box Name):</label>
+            <div class="search-box-wrapper">
+                <input 
+                    type="text" 
+                    id="boxSearch" 
+                    class="search-input" 
+                    placeholder="พิมพ์ชื่อกล่องสุ่ม เช่น Letizia, Pioneer..."
+                    autocomplete="off"
+                >
+                <div id="autocompleteDropdown" class="autocomplete-dropdown"></div>
+            </div>
+        </div>
+
+        <div id="placeholderBox" class="placeholder-box">
+            กรุณาพิมพ์ชื่อกล่องสุ่มในช่องค้นหาด้านบน แล้วเลือกรายชื่อเพื่อดูรายละเอียดไอเทมและ Drop Rate
+        </div>
+
+        <div id="resultContainer" class="result-container">
+            <div class="result-header">
+                <h2 id="boxTitle">Box Name</h2>
+            </div>
+            <table class="info-table">
+                <thead>
+                    <tr>
+                        <th>Item Name (ชื่อไอเทม)</th>
+                        <th class="rate-column">Drop Rate (อัตราดรอป)</th>
+                    </tr>
+                </thead>
+                <tbody id="boxContentTableBody">
+                    </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        const randomBoxDatabase = [
+            {
+                boxName: "Letizia Feso Gift Box (June 2026)",
+                contents: [
+                    { itemName: "+9 Queen of Valkyrie's Blue Ring Box", dropRate: "0.15%" },
+                    { itemName: "Event Enex Ethereal Weapon Recipe Box", dropRate: "0.50%" },
+                    { itemName: "Armonia Armor Summon Stone", dropRate: "1.25%" },
+                    { itemName: "Sacred Character Card Box Coupon", dropRate: "2.00%" },
+                    { itemName: "Event Soul Crystal x200", dropRate: "5.00%" },
+                    { itemName: "Enchantment Chip Veteran x10", dropRate: "91.10%" }
+                ]
+            },
+            {
+                boxName: "Pioneer's Starter Equipment Box",
+                contents: [
+                    { itemName: "Pioneer's Great Sword", dropRate: "25.00%" },
+                    { itemName: "Pioneer's Rifle", dropRate: "25.00%" },
+                    { itemName: "Pioneer's Elemental Bracelet", dropRate: "25.00%" },
+                    { itemName: "Pioneer's Shield", dropRate: "25.00%" }
+                ]
+            },
+            {
+                boxName: "Rare Pet Summon Box",
+                contents: [
+                    { itemName: "Sir Lyndon's Pet Box (Legendary)", dropRate: "0.50%" },
+                    { itemName: "Capybara Pet Summon Stone", dropRate: "4.50%" },
+                    { itemName: "Phobitan Pet Summon Stone", dropRate: "10.00%" },
+                    { itemName: "Premium Pet Food x50", dropRate: "85.00%" }
+                ]
+            },
+            {
+                boxName: "Stance Book Lucky Box",
+                contents: [
+                    { itemName: "Ancient Tactics Stance Book", dropRate: "2.00%" },
+                    { itemName: "Rosa Secreta Stance Book", dropRate: "3.00%" },
+                    { itemName: "Innocentio Stance Book", dropRate: "5.00%" },
+                    { itemName: "Normal Stance EXP Card x10", dropRate: "90.00%" }
+                ]
+            }
+        ];
+
+        const searchInput = document.getElementById('boxSearch');
+        const dropdown = document.getElementById('autocompleteDropdown');
+        const placeholderBox = document.getElementById('placeholderBox');
+        const resultContainer = document.getElementById('resultContainer');
+        const boxTitle = document.getElementById('boxTitle');
+        const tableBody = document.getElementById('boxContentTableBody');
+
+        // ตรวจจับตอนกำลังพิมพ์
+        searchInput.addEventListener('input', function() {
+            const inputValue = this.value.trim().toLowerCase();
+            dropdown.innerHTML = ''; 
+
+            if (inputValue.length === 0) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            const filteredBoxes = randomBoxDatabase.filter(box => 
+                box.boxName.toLowerCase().includes(inputValue)
+            );
+
+            if (filteredBoxes.length === 0) {
+                dropdown.innerHTML = '<div class="no-result">ไม่พบข้อมูลกล่องสุ่มชื่อนี้</div>';
+            } else {
+                filteredBoxes.forEach(box => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'dropdown-item';
+                    itemDiv.textContent = box.boxName;
+                    
+                    // FIXED: เปลี่ยนจาก click เป็น mousedown เพื่อป้องกันการเสียโฟกัสก่อนกด
+                    itemDiv.addEventListener('mousedown', function(e) {
+                        e.preventDefault(); // ป้องกันไม่ให้ input box หายโฟกัส
+                        selectBox(box);
+                    });
+                    
+                    dropdown.appendChild(itemDiv);
+                });
+            }
+            dropdown.style.display = 'block';
+        });
+
+        // ฟังก์ชันดึงข้อมูลมาแสดงผล
+        function selectBox(box) {
+            searchInput.value = box.boxName;
+            dropdown.style.display = 'none';
+
+            boxTitle.textContent = "🎁 " + box.boxName;
+            tableBody.innerHTML = '';
+
+            box.contents.forEach(item => {
+                const tr = document.createElement('tr');
+                
+                const tdName = document.createElement('td');
+                tdName.className = 'item-name-cell';
+                tdName.textContent = item.itemName;
+
+                const tdRate = document.createElement('td');
+                tdRate.className = 'rate-column';
+                tdRate.textContent = item.dropRate;
+
+                tr.appendChild(tdName);
+                tr.appendChild(tdRate);
+                tableBody.appendChild(tr);
+            });
+
+            placeholderBox.style.display = 'none';
+            resultContainer.style.display = 'block';
+        }
+
+        // FIXED: ปิดกล่องเฉพาะเมื่อคลิกที่อื่น "นอก" input และ dropdown จริงๆ
+        document.addEventListener('click', function(e) {
+            if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+                dropdown.style.display = 'none';
+            }
+        });
+    </script>
+
+</body>
+</html>
